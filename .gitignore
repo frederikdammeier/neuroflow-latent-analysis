@@ -1,6 +1,8 @@
 /venv
 /logs
 /rdms
+/configs
+/hpc-config
 /latent_analysis/nsdcode
 __pycache__/
 /.vscode
