@@ -31,7 +31,7 @@ import open_clip
 
 from inference_utils import get_image_paths, CLIPImageDataset, load_pretrained_sdxl_unclip, \
     unclip_recon, load_neurovae, preprocess_image_for_clip, Config, setup_run, \
-    expected_gradients, smooth_grad
+    expected_gradients, smooth_grad, rise_attribution
 
 from xfm.sit import SiT
 from xfm.samplers import euler_sampler_fwd, euler_sampler_bwd
@@ -246,12 +246,19 @@ def build_pipeline(config: Config) -> list[Stage]:
 
     return stages
 
+def load_stages(
+        stages: list[Stage],
+        device: str,
+) -> None:
+    for stage in stages:
+        stage.load(device)
 
 def run_pipeline(
         x: torch.Tensor,
         stages: list[Stage],
         device: str,
         taps: dict[str, torch.Tensor] | None = None,
+        verbose: bool = True,
 ) -> torch.Tensor:
     """
     Run `x` through `stages` in memory, preserving the autograd graph end to end.
@@ -260,11 +267,11 @@ def run_pipeline(
     debugging — this side channel never touches the live tensor used for the forward pass.
     """
     for stage in stages:
-        stage.load(device)
         torch.cuda.reset_peak_memory_stats(device)
         x = stage.forward(x)
         torch.cuda.synchronize()
-        print(f"{stage.name}: peak {torch.cuda.max_memory_allocated(device)/1e9:.2f} GB")
+        if verbose:
+            print(f"{stage.name}: peak {torch.cuda.max_memory_allocated(device)/1e9:.2f} GB")
         if taps is not None:
             taps[stage.name] = x.detach().cpu()
     return x
@@ -379,7 +386,8 @@ def main(config: Config, run_path: str):
     # load XAI sample
     x = load_pipeline_input(config, config.device)
 
-    taps: dict[str, torch.Tensor] = {}
+    taps: dict[str, torch.Tensor] = None
+    load_stages(stages, config.device)
     run_pipeline_parameterized = lambda x: run_pipeline(x, stages, config.device, taps=taps)
 
     if xai_config.mode == "expected_gradients":
@@ -449,10 +457,21 @@ def main(config: Config, run_path: str):
         with torch.no_grad():
             attributions = occlusion.attribute(
                 x,
-                sliding_window_shapes=(3, 25, 25),
+                sliding_window_shapes=(3, 85, 85),
                 strides=(3, 25, 25),
                 baselines=baseline,
                 perturbations_per_eval=xai_config.internal_batch_size
+            )
+        delta = 0.0 # TODO not implemented
+    elif xai_config.mode == "rise":
+        with torch.no_grad():
+            attributions = rise_attribution(
+                run_pipeline_parameterized,
+                x,
+                k_samples=xai_config.n_steps,
+                mask_size=xai_config.mask_size,
+                probability=xai_config.probability,
+                batch_size=xai_config.internal_batch_size,
             )
         delta = 0.0 # TODO not implemented
     else:
@@ -463,8 +482,9 @@ def main(config: Config, run_path: str):
     torch.save(torch.tensor(delta).detach().cpu(), os.path.join(run_path, "delta.pt"))
     # torch.save(output.detach().cpu(), os.path.join(run_path, "output.pt"))
     # torch.save(x.grad.detach().cpu(), os.path.join(run_path, "input_grad.pt"))
-    for name, tensor in taps.items():
-        torch.save(tensor, os.path.join(run_path, f"{name}.pt"))
+    if taps is not None:
+        for name, tensor in taps.items():
+            torch.save(tensor, os.path.join(run_path, f"{name}.pt"))
 
 
 if __name__ == "__main__":
