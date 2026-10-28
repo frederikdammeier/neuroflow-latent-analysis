@@ -258,6 +258,7 @@ def cross_modal_flow_matching(
         checkpoint_path: str,
         device: str,
         num_steps: int = 20,
+        return_intermediate: bool = False,
 ):
     """
     Runs cross-modal flow-matching (XFM) to map embeddings from one modality to another.
@@ -294,14 +295,16 @@ def cross_modal_flow_matching(
             model, 
             embeddings_start.to(device),
             num_steps=num_steps, 
-            heun=False
+            heun=False,
+            return_intermediate=return_intermediate
         )
     elif direction == "backward":
         sample = euler_sampler_bwd(
             model, 
             embeddings_start.to(device),
             num_steps=num_steps, 
-            heun=False
+            heun=False,
+            return_intermediate=return_intermediate
         )
 
     del model, ckpt # free up memory
@@ -373,20 +376,31 @@ def main(config: Config, run_path: str):
         assert os.path.exists(config.neurovae_embeddings_path), "NeuroVAE embeddings not found."
         neurovae_embeddings = torch.load(config.neurovae_embeddings_path).to(torch.float32)
 
-        img_embeddings = cross_modal_flow_matching(
+        xfm_result = cross_modal_flow_matching(
             neurovae_embeddings,
             direction="backward",
             checkpoint_path=config.xfm.checkpoint_path,
             device=config.device,
-            num_steps=20
+            num_steps=20,
+            return_intermediate=config.xfm.return_intermediate,
         )
 
-        torch.save(
-            img_embeddings.to(torch.device('cpu')), 
-            config.img_embeddings_from_neurovae_path
-        )
+        if config.xfm.return_intermediate:
+            torch.save(
+                xfm_result[0].to(torch.device('cpu')), 
+                config.img_embeddings_from_neurovae_path
+            )
+            torch.save(
+                xfm_result[1].to(torch.device('cpu')), 
+                config.img_embeddings_from_neurovae_path.replace(".pt", "_intermediates.pt")
+            )
+        else:
+            torch.save(
+                xfm_result.to(torch.device('cpu')), 
+                config.img_embeddings_from_neurovae_path
+            )
 
-        del neurovae_embeddings, img_embeddings # free up memory
+        del neurovae_embeddings, xfm_result # free up memory
         end_timed_block(block_title, t)
 
     if config.clip_to_neurovae:
@@ -396,20 +410,31 @@ def main(config: Config, run_path: str):
         assert os.path.exists(config.image_embeddings_path), "OpenCLIP image embeddings not found."
         img_embeddings = torch.load(config.image_embeddings_path).to(torch.float32)
 
-        neurovae_embeddings = cross_modal_flow_matching(
+        xfm_results = cross_modal_flow_matching(
             img_embeddings,
             direction="forward",
             checkpoint_path=config.xfm.checkpoint_path,
             device=config.device,
-            num_steps=20
+            num_steps=20,
+            return_intermediate=config.xfm.return_intermediate,
         )
 
-        torch.save(
-            neurovae_embeddings.to(torch.device('cpu')), 
-            config.neurovae_embeddings_from_img_path
-        )
+        if config.xfm.return_intermediate:
+            torch.save(
+                xfm_results[0].to(torch.device('cpu')), 
+                config.neurovae_embeddings_from_img_path
+            )
+            torch.save(
+                xfm_results[1].to(torch.device('cpu')), 
+                config.neurovae_embeddings_from_img_path.replace(".pt", "_intermediates.pt")
+            )
+        else:
+            torch.save(
+                xfm_results.to(torch.device('cpu')), 
+                config.neurovae_embeddings_from_img_path
+            )
 
-        del img_embeddings, neurovae_embeddings # free up memory
+        del img_embeddings, xfm_results # free up memory
         end_timed_block(block_title, t)
 
     if config.decode_images:

@@ -20,6 +20,7 @@ import time
 import kornia
 from dataclasses import dataclass, asdict, field
 from accelerate.utils import set_seed
+from tqdm import tqdm
 
 @dataclass
 class CLIPConfig:
@@ -44,6 +45,7 @@ class XFMConfig:
     checkpoint_path: str = \
     "/u/fdammeier/checkpoints/train_logs/" + \
     "fm-s1-d12-h13-bs24-v-cos-uni-d1664-zscore-v10-cycle-reverse-proj/last.pt"
+    return_intermediate: bool = False
 
 @dataclass
 class XAIConfig:
@@ -54,6 +56,8 @@ class XAIConfig:
     baseline_dir: str = "/u/fdammeier/repositories/NeuroFlow/experiments/integrated_gradients/" + \
                           "image_data/1.png"
     n_steps: int = 50
+    mask_size: int = 10
+    probability: float = 0.5
     noise_level: float = 0.1
     internal_batch_size: int = 2
     return_convergence_delta: bool = True
@@ -505,6 +509,72 @@ def smooth_grad(
         attributions += (grads).sum(dim=0)
 
         samples_done += cur_bs
+
+    attributions /= k_samples
+    return attributions.detach().cpu()
+
+def generate_random_mask(input_size, mask_size, probability, batch_size, device):
+    """
+    Generate a random mask of size (`input_size`, `input_size`) by upscaling a binary mask of
+    size (`mask_size`, `mask_size`) and cropping it to the final `input_size`. 
+    The pixels of the mask are drawn independently from a Bernoulli distribution with the given
+    `probability`.
+    """
+    base_size = int(input_size * ((mask_size + 1) / mask_size))
+
+    base = torch.nn.functional.interpolate(
+        (torch.rand(batch_size, 1, mask_size, mask_size, device=device) < probability).float(),
+        size=(base_size, base_size),
+        mode='bilinear',
+        align_corners=False
+    )
+
+    offset_y, offset_x = torch.randint(0, base_size - input_size + 1, (2,)).tolist()
+    
+    return base[:, :, offset_y:offset_y+input_size, offset_x:offset_x+input_size]
+    
+def rise_attribution(
+        pipeline,
+        x,
+        k_samples=1000,
+        mask_size=7,
+        probability=0.5,
+        batch_size=2, 
+):
+    """
+    Compute RISE attributions for the input `x` with respect to the `pipeline`.
+
+    Args:
+        pipeline: The model or pipeline to explain.
+        x: The input tensor to explain.
+        mask_size: The spatial size of the random masks.
+        probability: The probability of each element in the mask being 1.
+        k_samples: Number of random masks to average over.
+        batch_size: Batch size for processing the masked samples.
+
+    Returns:
+        attributions: RISE attributions for the input `x`.
+    """
+    device = x.device
+    attributions = torch.zeros_like(x).to(device)
+
+    n_batches = (k_samples + batch_size - 1) // batch_size
+    samples_done = 0
+
+    print(f"Running RISE attribution with {k_samples} samples in {n_batches} batches...")
+    for batch_idx in range(n_batches):
+        cur_bs = min(batch_size, k_samples - samples_done)
+
+        masks = generate_random_mask(x.shape[-1], mask_size, probability, cur_bs, device)  # [b,1,H,W]
+        x_masked = x * masks
+
+        preds = pipeline(x_masked)                # [b]
+        attributions += (preds.view(-1, 1, 1, 1) * masks).sum(dim=0)
+
+        samples_done += cur_bs
+
+        if batch_idx % 10 == 0:
+            print(f"Completed batch {batch_idx + 1}/{n_batches}", flush=True)
 
     attributions /= k_samples
     return attributions.detach().cpu()
