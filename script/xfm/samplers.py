@@ -14,13 +14,15 @@ def euler_sampler(
         num_steps=20,
         heun=False,
         grad_enabled=False,
+        return_intermediate=False,
         ):
     # setup conditioning
     _dtype = latents.dtype    
     t_steps = t_steps
     x_next = latents.to(torch.float64)
     device = x_next.device
-    
+
+    intermediates = []  if return_intermediate else None  # store intermediate results if needed
     # grad_enabled=True keeps the unrolled loop in the autograd graph (needed for gradient-based XAI)
     ctx = nullcontext() if grad_enabled else torch.no_grad()
     with ctx:
@@ -44,35 +46,38 @@ def euler_sampler(
                     model_input.to(dtype=_dtype), time_input.to(dtype=_dtype)
                     ).to(torch.float64)
                 x_next = x_cur + (t_next - t_cur) * (0.5 * d_cur + 0.5 * d_prime)
+            
+            if return_intermediate:
+                intermediates.append(x_next)
                 
-    return x_next
+    return (x_next, None) if not return_intermediate else (x_next, torch.stack(intermediates))
 
 
 def euler_sampler_cycle(model, fmri, image, num_steps, heun=False, grad_enabled=False):
 
     z0 = image
     fw_steps = torch.linspace(0, 1, num_steps+1, dtype=torch.float64)
-    z1_pred = euler_sampler(model, z0, fw_steps, num_steps, heun, grad_enabled)
+    z1_pred, _ = euler_sampler(model, z0, fw_steps, num_steps, heun, grad_enabled)
     
     z1 = fmri
     bw_steps = torch.linspace(1, 0, num_steps+1, dtype=torch.float64)
-    z0_pred = euler_sampler(model, z1, bw_steps, num_steps, heun, grad_enabled)
+    z0_pred, _ = euler_sampler(model, z1, bw_steps, num_steps, heun, grad_enabled)
     
     return z0_pred.float(), z1_pred.float()
 
 
-def euler_sampler_bwd(model, fmri, num_steps, heun=False, grad_enabled=False):
+def euler_sampler_bwd(model, fmri, num_steps, heun=False, grad_enabled=False, return_intermediate=False):
     
     z1 = fmri
     bw_steps = torch.linspace(1, 0, num_steps+1, dtype=torch.float64)
-    z0_pred = euler_sampler(model, z1, bw_steps, num_steps, heun, grad_enabled)
+    z0_pred, intermediates = euler_sampler(model, z1, bw_steps, num_steps, heun, grad_enabled, return_intermediate=return_intermediate)
     
-    return z0_pred.float()
+    return (z0_pred.float(), intermediates.float()) if return_intermediate else z0_pred.float()
 
-def euler_sampler_fwd(model, image, num_steps, heun=False, grad_enabled=False):
+def euler_sampler_fwd(model, image, num_steps, heun=False, grad_enabled=False, return_intermediate=False):
     
     z0 = image
     fw_steps = torch.linspace(0, 1, num_steps+1, dtype=torch.float64)
-    z1_pred = euler_sampler(model, z0, fw_steps, num_steps, heun, grad_enabled)
+    z1_pred, intermediates = euler_sampler(model, z0, fw_steps, num_steps, heun, grad_enabled, return_intermediate=return_intermediate)
     
-    return z1_pred.float()
+    return (z1_pred.float(), intermediates.float()) if return_intermediate else z1_pred.float()
