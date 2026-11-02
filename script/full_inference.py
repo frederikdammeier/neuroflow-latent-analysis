@@ -350,7 +350,11 @@ def main(config: Config, run_path: str):
         block_title = "fMRI encoding with NeuroVAE"
         t = begin_timed_block(block_title)
 
-        fmri_zscores = torch.load(config.fmri_zscores_path).to(torch.float32) # ensure correct dtype
+        # File can be either npy or pt
+        if config.fmri_zscores_path.endswith(".npy"):
+            fmri_zscores = torch.from_numpy(np.load(config.fmri_zscores_path)).to(torch.float32)
+        else:
+            fmri_zscores = torch.load(config.fmri_zscores_path).to(torch.float32) # ensure correct dtype
 
         # fMRI is of shape N x T x V, where T is the number of trials (3).
         # While testing, we take the mean across trials to get a single representation per sample.
