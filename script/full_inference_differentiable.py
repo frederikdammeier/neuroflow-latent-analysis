@@ -484,8 +484,12 @@ def main(config: Config, run_path: str):
     elif xai_config.mode == "rise":
         # load baseline if set
         if xai_config.baseline_dir is not None:
-            baseline = Image.open(xai_config.baseline_dir)
-            baseline = torch.stack([TF.to_tensor(baseline)]).float().to(config.device)
+            baseline = torch.stack(
+                [
+                    TF.to_tensor(Image.open(img_dir))
+                    for img_dir in get_image_paths(xai_config.baseline_dir)
+                ]
+            ).float().to(config.device)
         else:
             baseline = None
 

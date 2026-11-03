@@ -525,7 +525,7 @@ def generate_random_mask(input_size, mask_size, probability, batch_size, device)
     base = torch.nn.functional.interpolate(
         (torch.rand(batch_size, 1, mask_size, mask_size, device=device) < probability).float(),
         size=(base_size, base_size),
-        mode='bilinear',
+        mode='bicubic',
         align_corners=False
     )
 
@@ -539,7 +539,8 @@ def rise_attribution(
         k_samples=1000,
         mask_size=7,
         probability=0.5,
-        batch_size=2, 
+        batch_size=2,
+        baseline=None
 ):
     """
     Compute RISE attributions for the input `x` with respect to the `pipeline`.
@@ -551,6 +552,8 @@ def rise_attribution(
         probability: The probability of each element in the mask being 1.
         k_samples: Number of random masks to average over.
         batch_size: Batch size for processing the masked samples.
+        baseline: The baseline tensor to use for masked regions. 
+            If None, masked regions are set to zero.
 
     Returns:
         attributions: RISE attributions for the input `x`.
@@ -566,7 +569,15 @@ def rise_attribution(
         cur_bs = min(batch_size, k_samples - samples_done)
 
         masks = generate_random_mask(x.shape[-1], mask_size, probability, cur_bs, device)  # [b,1,H,W]
-        x_masked = x * masks
+        if baseline is not None:
+            if baseline.shape[0] > 1:
+                # sample a random baseline for each element in the batch
+                baseline_batch = baseline[torch.randint(0, baseline.shape[0], (cur_bs,))]
+            else:
+                baseline_batch = baseline
+            x_masked = (baseline_batch * (1 - masks) + x * masks).clamp(0, 1)
+        else:
+            x_masked = x * masks
 
         preds = pipeline(x_masked)                # [b]
         attributions += (preds.view(-1, 1, 1, 1) * masks).sum(dim=0)
