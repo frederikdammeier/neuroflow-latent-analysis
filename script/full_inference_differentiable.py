@@ -305,6 +305,22 @@ class MaskedMeanStage():
         mean_masked_x = sum_masked_x / (sum_mask + 1e-8)
         return mean_masked_x
 
+class MaskedSumOnLatentStage():
+    """Compute the sum of the input tensor `x` along the second dimension,
+    considering only the elements where `mask` is non-zero."""
+    name = "masked_sum_on_latent"
+
+    def __init__(self, mask):
+        self.mask = mask
+
+    def load(self, device: str) -> None:
+        self.mask = self.mask.to(device)
+
+    def forward(self, x):
+        masked_x = x * self.mask
+        sum_masked_x = masked_x.sum(dim=(1, 2)) # Tokens, Channels
+        return sum_masked_x
+
 class MaskedRelativeMeanStage():
     """Compute the mean of the input tensor `x` along the second dimension,
     considering only the elements where `mask` is non-zero, 
@@ -377,6 +393,8 @@ def main(config: Config, run_path: str):
         mms = MaskedNegativeMeanStage(roi_mask_tensor)
     elif xai_config.target == "masked_relative_mean":
         mms = MaskedRelativeMeanStage(roi_mask_tensor)
+    elif xai_config.target == "masked_sum_on_latent":
+        mms = MaskedSumOnLatentStage(roi_mask_tensor)
     else:
         raise ValueError(f"Unknown target: {xai_config.target}")
 
@@ -464,6 +482,13 @@ def main(config: Config, run_path: str):
             )
         delta = 0.0 # TODO not implemented
     elif xai_config.mode == "rise":
+        # load baseline if set
+        if xai_config.baseline_dir is not None:
+            baseline = Image.open(xai_config.baseline_dir)
+            baseline = torch.stack([TF.to_tensor(baseline)]).float().to(config.device)
+        else:
+            baseline = None
+
         with torch.no_grad():
             attributions = rise_attribution(
                 run_pipeline_parameterized,
@@ -472,6 +497,7 @@ def main(config: Config, run_path: str):
                 mask_size=xai_config.mask_size,
                 probability=xai_config.probability,
                 batch_size=xai_config.internal_batch_size,
+                baseline=baseline
             )
         delta = 0.0 # TODO not implemented
     else:
