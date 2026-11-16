@@ -75,6 +75,7 @@ class Config:
     seed: int = 0
     device: str = "cuda"
     root_dir: str = "/u/fdammeier/artifacts"
+    name: str | None = None
     notes: str = ""
 
     # Data paths
@@ -119,12 +120,14 @@ def setup_run(config_path: str):
     # Make run unique
     time = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     h = hashlib.new('sha256')
-    h.update(config_path.encode()) # if course this is not unique, but users are expected to know
-                                   # that is does not make sense to run the same config twice at
+    h.update(config_path.encode()) # of course this is not unique, but users are expected to know
+                                   # that it does not make sense to run the same config twice at
                                    # the same time.
     config_hash = h.hexdigest()[-6:]
-
-    run_id = f"full_inference_{time}_{config_hash}"
+    if config.name is not None:
+        run_id = f"{config.name}_{time}_{config_hash}"
+    else:
+        run_id = f"full_inference_{time}_{config_hash}"
 
     run_dir = os.path.join(config.root_dir, run_id)
     os.makedirs(run_dir, exist_ok=True)
@@ -527,11 +530,20 @@ def generate_random_mask(input_size, mask_size, probability, batch_size, device)
         size=(base_size, base_size),
         mode='bicubic',
         align_corners=False
-    )
+    ).clamp(0, 1) # bicubic can produce values slightly outside [0, 1] range
 
-    offset_y, offset_x = torch.randint(0, base_size - input_size + 1, (2,)).tolist()
-    
-    return base[:, :, offset_y:offset_y+input_size, offset_x:offset_x+input_size]
+    # Randomly crop the upscaled mask to the desired input size
+    max_offset = base_size - input_size + 1
+    offsets = torch.randint(0, max_offset, (batch_size, 2), device=device)
+
+    ar = torch.arange(input_size, device=device)
+    rows = offsets[:, 0, None] + ar        # [B, H]
+    cols = offsets[:, 1, None] + ar        # [B, H]
+    batch_idx = torch.arange(batch_size, device=device)[:, None, None]
+
+    # Advanced indexing; the indexed dims come first, the sliced channel dim last
+    crops = base[batch_idx, :, rows[:, :, None], cols[:, None, :]]  # [B, H, W, C]
+    return crops.permute(0, 3, 1, 2)                                 # [B, C, H, W]
     
 def rise_attribution(
         pipeline,
@@ -587,5 +599,5 @@ def rise_attribution(
         if batch_idx % 10 == 0:
             print(f"Completed batch {batch_idx + 1}/{n_batches}", flush=True)
 
-    attributions /= k_samples
+    attributions /= probability * k_samples
     return attributions.detach().cpu()
