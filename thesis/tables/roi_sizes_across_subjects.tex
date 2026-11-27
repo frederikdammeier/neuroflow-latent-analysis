@@ -1,0 +1,48 @@
+\documentclass{article}
+
+\usepackage{booktabs}
+\usepackage{siunitx}
+
+\sisetup{
+  group-separator = {,},
+  group-minimum-digits = 4,
+  output-decimal-marker = {.}
+}
+
+\begin{document}
+
+\begin{table}[htbp]
+  \centering
+  \caption{ROI voxel counts within each subject's \texttt{nsdgeneral} mask. Percentages in brackets are relative to the mask size.}
+  \label{tab:roi-sizes-across-subjects}
+  \begin{tabular}{lrrrr}
+    \toprule
+    ROI & Subj01 & Subj02 & Subj05 & Subj07 \\
+    \midrule
+    \multicolumn{5}{l}{\textbf{Bodies}} \\
+    EBA & \num{2238} [\num{14.2}\%] & \num{2351} [\num{16.5}\%] & \num{2869} [\num{22.0}\%] & \num{2294} [\num{18.1}\%] \\
+    FBA-1 & \num{396} [\num{2.5}\%] & \num{0} [\num{0.0}\%] & \num{460} [\num{3.5}\%] & \num{0} [\num{0.0}\%] \\
+    FBA-2 & \num{300} [\num{1.9}\%] & \num{876} [\num{6.1}\%] & \num{286} [\num{2.2}\%] & \num{274} [\num{2.2}\%] \\
+    mTL-bodies & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] \\
+    \textbf{Bodies sum} & \num{2934} [\num{18.7}\%] & \num{3227} [\num{22.6}\%] & \num{3615} [\num{27.7}\%] & \num{2568} [\num{20.2}\%] \\
+    \midrule
+    \multicolumn{5}{l}{\textbf{Faces}} \\
+    OFA & \num{355} [\num{2.3}\%] & \num{441} [\num{3.1}\%] & \num{782} [\num{6.0}\%] & \num{316} [\num{2.5}\%] \\
+    FFA-1 & \num{484} [\num{3.1}\%] & \num{340} [\num{2.4}\%] & \num{452} [\num{3.5}\%] & \num{313} [\num{2.5}\%] \\
+    FFA-2 & \num{203} [\num{1.3}\%] & \num{528} [\num{3.7}\%] & \num{311} [\num{2.4}\%] & \num{30} [\num{0.2}\%] \\
+    mTL-faces & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] \\
+    aTL-faces & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] \\
+    \textbf{Faces sum} & \num{1042} [\num{6.6}\%] & \num{1309} [\num{9.2}\%] & \num{1545} [\num{11.8}\%] & \num{659} [\num{5.2}\%] \\
+    \midrule
+    \multicolumn{5}{l}{\textbf{Places}} \\
+    OPA & \num{1532} [\num{9.7}\%] & \num{1322} [\num{9.3}\%] & \num{1162} [\num{8.9}\%] & \num{1078} [\num{8.5}\%] \\
+    PPA & \num{720} [\num{4.6}\%] & \num{755} [\num{5.3}\%] & \num{975} [\num{7.5}\%] & \num{652} [\num{5.1}\%] \\
+    RSC & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] & \num{0} [\num{0.0}\%] \\
+    \textbf{Places sum} & \num{2252} [\num{14.3}\%] & \num{2077} [\num{14.5}\%] & \num{2137} [\num{16.4}\%] & \num{1730} [\num{13.6}\%] \\
+    \midrule
+    \textbf{nsdgeneral} & \num{15724} [\num{100.0}\%] & \num{14278} [\num{100.0}\%] & \num{13039} [\num{100.0}\%] & \num{12682} [\num{100.0}\%] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\end{document}
