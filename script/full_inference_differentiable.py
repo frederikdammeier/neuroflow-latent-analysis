@@ -22,6 +22,7 @@ Differentiability status per stage:
   `torch.no_grad()`. It is included so image->fmri configs remain complete, but gradients will
   stop at this stage until that vendored code is revisited.
 """
+import numpy as np
 import argparse
 import os
 from typing import Protocol
@@ -40,6 +41,8 @@ from PIL import Image
 import torchvision.transforms.functional as TF
 
 from captum.attr import IntegratedGradients, Occlusion
+
+IMAGE_DEFAULT_PATH = "/u/fdammeier/data/NeuroFlow/nsd/subj01/test_img/"
 
 
 class Stage(Protocol):
@@ -484,10 +487,18 @@ def main(config: Config, run_path: str):
     elif xai_config.mode == "rise":
         # load baseline if set
         if xai_config.baseline_dir is not None:
+            # this is a very hack, but I want this feature without too much refactoring:
+            # if ends on .pkl, load as numpy array, otherwise load as images
+            if xai_config.baseline_dir.endswith(".npy"):
+                img_order = np.load(xai_config.baseline_dir)
+                baseline_img_ids = img_order[-xai_config.rise_bg_count:]
+                image_paths = [os.path.join(IMAGE_DEFAULT_PATH, f"{img}.png") for img in baseline_img_ids]
+            else:
+                image_paths = get_image_paths(xai_config.baseline_dir)
             baseline = torch.stack(
                 [
                     TF.to_tensor(Image.open(img_dir))
-                    for img_dir in get_image_paths(xai_config.baseline_dir)
+                    for img_dir in image_paths
                 ]
             ).float().to(config.device)
         else:

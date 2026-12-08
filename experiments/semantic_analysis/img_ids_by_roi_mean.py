@@ -28,9 +28,7 @@ def main():
             
             os.makedirs(f"{OUTPUT_DIR}/subj0{subj}", exist_ok=True)
             np.savetxt(f"{OUTPUT_DIR}/subj0{subj}/{roi}_order.txt", order, fmt="%d")
-            with open(f"{OUTPUT_DIR}/subj0{subj}/{roi}_order.pkl", "wb") as f:
-                import pickle
-                pickle.dump(order, f)
+            np.save(f"{OUTPUT_DIR}/subj0{subj}/{roi}_order.npy", order)
 
 if __name__ == "__main__":
     main()
