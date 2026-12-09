@@ -23,7 +23,7 @@ def main():
 
     for subject in SUBJECTS:
         config.neurovae.checkpoint_path = f"/u/fdammeier/checkpoints/train_logs/neurovae-nsd-s{subject}-bs64-d1664-zscore-v10-cycle-proj/last.pth"
-        config.neurovae.config_path = f"/u/fdammeier/repositories/NeuroFlow/configs/neurvae/neurovae_subj{subject}.yaml"
+        config.neurovae.config_path = f"/u/fdammeier/repositories/NeuroFlow/configs/neurovae/neurovae_subj{subject}.yaml"
         config.xfm.checkpoint_path = f"/u/fdammeier/checkpoints/train_logs/fm-s{subject}-d12-h13-bs24-v-cos-uni-d1664-zscore-v10-cycle-reverse-proj/last.pt"
 
         for roi in ROIS:

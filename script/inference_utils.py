@@ -60,6 +60,7 @@ class XAIConfig:
     probability: float = 0.5
     noise_level: float = 0.1
     internal_batch_size: int = 2
+    rise_bg_count: int = 10 # number of background images for RISE
     return_convergence_delta: bool = True
 
 @dataclass
