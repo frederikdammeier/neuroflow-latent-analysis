@@ -2,7 +2,7 @@
 # General
 seed: 0
 device: cuda
-notes: 'Differentiable decoding - fMRI to images'
+notes: 'Integrated Gradients - Blurred Baseline'
 root_dir: /u/fdammeier/artifacts
 
 # Data paths

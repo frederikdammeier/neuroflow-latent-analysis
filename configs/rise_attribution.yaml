@@ -1,12 +1,13 @@
 # Inference configuration for NeuroFlow pipeline
 # General
-seed: 0
+seed: 1111111
+name: rise_attribution
 device: cuda
-notes: 'RISE attribution, Target: masked_relative_mean, Mask: bodies, 500 steps, 3x3 mask, Probability: 0.25'
+notes: 'Test after algorithm update.'
 root_dir: /u/fdammeier/artifacts
 
 # Data paths
-image_path: /u/fdammeier/repositories/NeuroFlow/sample_data/classified/310person/6.png
+image_path: /u/fdammeier/data/NeuroFlow/nsd/subj01/test_img/498.png
 fmri_zscores_path: /u/fdammeier/repositories/NeuroFlow/sample_data/integrated_gradients/single_fmri_sample.pt
 
 # Latent paths
@@ -29,15 +30,16 @@ xfm:
   checkpoint_path: /u/fdammeier/checkpoints/train_logs/fm-s1-d12-h13-bs24-v-cos-uni-d1664-zscore-v10-cycle-reverse-proj/last.pt
 
 xai:
-  target: masked_relative_mean
+  target: masked_mean
   mode: rise
-  roi_mask_dir: /u/fdammeier/repositories/NeuroFlow/sample_data/integrated_gradients/2d_masks/subject_1/mask_bodies.pt
-  baseline_dir: /u/fdammeier/repositories/NeuroFlow/sample_data/images/
-  n_steps: 500
-  internal_batch_size: 100
+  roi_mask_dir: /u/fdammeier/repositories/NeuroFlow/sample_data/rise/2d_masks/subject_1/mask_eba.pt
+  baseline_dir: /u/fdammeier/repositories/NeuroFlow/sample_data/rise/target_orderings/subj01/eba_order.pkl
+  rise_bg_count: 16
+  n_steps: 5000
+  internal_batch_size: 200
   noise_level: 0.1
-  mask_size: 3
-  probability: 0.25
+  mask_size: 7
+  probability: 0.5
   return_convergence_delta: true
 
 # Run toggles

@@ -2,11 +2,11 @@
 # General
 seed: 0
 device: cuda
-notes: 'Images blurred'
+notes: 'RISE blended images'
 root_dir: /u/fdammeier/artifacts
 
 # Data paths
-image_path: /u/fdammeier/repositories/NeuroFlow/sample_data/images_blur
+image_path: /u/fdammeier/repositories/NeuroFlow/experiments/semantic_analysis/rise_blended_images2
 fmri_zscores_path: /u/fdammeier/repositories/NeuroFlow/sample_data/fmri_zscores.pt
 
 # Latent paths
@@ -27,6 +27,7 @@ unclip:
   config_path: /u/fdammeier/repositories/NeuroFlow/script/sdxl/generative_models/configs/unclip6.yaml
 xfm:
   checkpoint_path: /u/fdammeier/checkpoints/train_logs/fm-s1-d12-h13-bs24-v-cos-uni-d1664-zscore-v10-cycle-reverse-proj/last.pt
+  return_intermediate: true
 
 # Run toggles
 encode_images: true       # Runs OpenCLIP encoder on images to get embeddings

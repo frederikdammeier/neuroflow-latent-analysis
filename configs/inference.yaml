@@ -2,12 +2,13 @@
 # General
 seed: 0
 device: cuda
-notes: ''
+notes: 'NeuroFlow Subj01 Full Test Set No Image Decoding'
+name: 'subj01_full'
 root_dir: /u/fdammeier/artifacts
 
 # Data paths
-image_path: /u/fdammeier/repositories/NeuroFlow/sample_data/images
-fmri_zscores_path: /u/fdammeier/repositories/NeuroFlow/sample_data/fmri_zscores.pt
+image_path: /u/fdammeier/data/NeuroFlow/nsd/subj01/test_img
+fmri_zscores_path: /u/fdammeier/data/NeuroFlow/nsd/subj01/nsd_test_fmri_zscore_sub1.npy
 
 # Latent paths
 image_embeddings_path: null
@@ -21,7 +22,7 @@ clip:
   pretrained_path: /u/fdammeier/checkpoints/mindeyev2/open_clip_pytorch_model.bin
 neurovae:
   checkpoint_path: /u/fdammeier/checkpoints/train_logs/neurovae-nsd-s1-bs64-d1664-zscore-v10-cycle-proj/last.pth
-  config_path: /u/fdammeier/repositories/NeuroFlow/configs/neurovae.yaml
+  config_path: /u/fdammeier/repositories/NeuroFlow/configs/neurovae/neurovae_subj1.yaml
 unclip:
   checkpoint_path: /u/fdammeier/checkpoints/mindeyev2/unclip6_epoch0_step110000.ckpt
   config_path: /u/fdammeier/repositories/NeuroFlow/script/sdxl/generative_models/configs/unclip6.yaml
@@ -30,7 +31,7 @@ xfm:
 
 # Run toggles
 encode_images: true       # Runs OpenCLIP encoder on images to get embeddings
-decode_images: true       # Runs SDXL UnCLIP decoder to reconstruct images from embeddings
+decode_images: false       # Runs SDXL UnCLIP decoder to reconstruct images from embeddings
 encode_fmri: true         # Runs NeuroVAE encoder on fMRI betas to get embeddings
 decode_fmri: true         # Runs NeuroVAE decoder on embeddings to get fMRI betas
 clip_to_neurovae: true    # Runs XFM to map OpenCLIP embeddings to NeuroVAE embeddings

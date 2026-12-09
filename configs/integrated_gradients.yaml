@@ -1,13 +1,14 @@
 # Inference configuration for NeuroFlow pipeline
 # General
 seed: 0
+name: expected_gradients
 device: cuda
-notes: 'Integrated Gradients - Baseline: blurred, Steps: 50, Target: masked_relative_mean'
+notes: 'Expected Gradients - Samples: 100, Target: masked_relative_mean'
 root_dir: /u/fdammeier/artifacts
 
 # Data paths
-image_path: /u/fdammeier/repositories/NeuroFlow/experiments/occlusion/image_data/images_original/485.png
-fmri_zscores_path: /u/fdammeier/repositories/NeuroFlow/experiments/integrated_gradients/single_fmri_sample.pt
+image_path: /u/fdammeier/data/NeuroFlow/nsd/subj01/test_img/498.png
+fmri_zscores_path: /u/fdammeier/repositories/NeuroFlow/sample_data/integrated_gradients/single_fmri_sample.pt
 
 # Latent paths
 image_embeddings_path: null
@@ -28,12 +29,16 @@ unclip:
 xfm:
   checkpoint_path: /u/fdammeier/checkpoints/train_logs/fm-s1-d12-h13-bs24-v-cos-uni-d1664-zscore-v10-cycle-reverse-proj/last.pt
 
-ig:
-  target: masked_relative_mean
-  roi_mask_dir: /u/fdammeier/repositories/NeuroFlow/experiments/integrated_gradients/2d_masks/subject_1/mask_bodies.pt
-  baseline_dir: /u/fdammeier/repositories/NeuroFlow/experiments/integrated_gradients/image_data/images_blur/485.png
-  n_steps: 50
+xai:
+  target: masked_mean
+  mode: expected_gradients
+  roi_mask_dir: /u/fdammeier/repositories/NeuroFlow/sample_data/integrated_gradients/2d_masks/subject_1/mask_bodies.pt
+  baseline_dir: /u/fdammeier/repositories/NeuroFlow/sample_data/occlusion/top_bottom_by_region/subj_1/bodies/bottom/
+  n_steps: 100
   internal_batch_size: 2
+  noise_level: 0.1
+  mask_size: 7
+  probability: 0.5
   return_convergence_delta: true
 
 # Run toggles
